@@ -88,9 +88,9 @@ export function SiteHeader() {
             <WhatsAppIcon className="size-4" />
             WhatsApp Us
           </WhatsAppLink>
-          <details ref={mobileMenuRef} className="group lg:hidden">
+          <details ref={mobileMenuRef} className="group relative z-50 lg:hidden">
             <summary
-              className="flex size-11 cursor-pointer list-none items-center justify-center rounded-full border border-border text-foreground [&::-webkit-details-marker]:hidden"
+              className="flex size-12 cursor-pointer touch-manipulation list-none items-center justify-center rounded-full border border-border text-foreground [&::-webkit-details-marker]:hidden"
               aria-label="Toggle navigation menu"
               aria-controls="mobile-menu"
             >
