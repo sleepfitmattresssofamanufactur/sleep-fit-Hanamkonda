@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { motion } from 'motion/react'
 import { Menu, X } from 'lucide-react'
 import { navLinks, site, whatsappMessages } from '@/lib/site'
@@ -16,6 +17,7 @@ export function SiteHeader() {
   const pathname = usePathname()
   const mobileMenuRef = useRef<HTMLDetailsElement>(null)
   const [scrolled, setScrolled] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12)
@@ -26,7 +28,22 @@ export function SiteHeader() {
 
   useEffect(() => {
     if (mobileMenuRef.current) mobileMenuRef.current.open = false
+    setMobileMenuOpen(false)
   }, [pathname])
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && mobileMenuRef.current) {
+        mobileMenuRef.current.open = false
+        setMobileMenuOpen(false)
+      }
+    }
+
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [mobileMenuOpen])
 
   const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href))
 
@@ -88,61 +105,71 @@ export function SiteHeader() {
             <WhatsAppIcon className="size-4" />
             WhatsApp Us
           </WhatsAppLink>
-          <details ref={mobileMenuRef} className="group relative z-50 lg:hidden">
+          <details
+            ref={mobileMenuRef}
+            className="group relative z-50 lg:hidden"
+            onToggle={(event) => setMobileMenuOpen(event.currentTarget.open)}
+          >
             <summary
               className="flex size-12 cursor-pointer touch-manipulation list-none items-center justify-center rounded-full border border-border text-foreground [&::-webkit-details-marker]:hidden"
               aria-label="Toggle navigation menu"
               aria-controls="mobile-menu"
+              aria-expanded={mobileMenuOpen}
             >
               <Menu className="size-5 group-open:hidden" />
               <X className="hidden size-5 group-open:block" />
             </summary>
-            <div
-              id="mobile-menu"
-              className="fixed inset-x-0 top-18 bottom-0 z-40 overflow-y-auto bg-background px-6 pb-10 pt-4 md:top-20 lg:hidden"
-            >
-              <nav aria-label="Mobile">
-                <ul className="flex flex-col">
-                  {navLinks.map((link) => (
-                    <li key={link.href} className="border-b border-border">
-                      <Link
-                        href={link.href}
-                        aria-current={isActive(link.href) ? 'page' : undefined}
-                        className={cn(
-                          'flex items-center justify-between py-4 font-heading text-2xl font-semibold',
-                          isActive(link.href) ? 'text-primary' : 'text-foreground',
-                        )}
-                      >
-                        {link.label}
-                        {isActive(link.href) && <span className="gold-rule" aria-hidden />}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-              <div className="mt-8 flex flex-col gap-3">
-                <WhatsAppLink
-                  message={whatsappMessages.general}
-                  placement="mobile-menu"
-                  className={buttonStyles('primary', 'lg', 'w-full')}
-                >
-                  <WhatsAppIcon className="size-5" />
-                  Chat on WhatsApp
-                </WhatsAppLink>
-                <a
-                  href={site.social.instagram}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={buttonStyles('outline', 'lg', 'w-full')}
-                >
-                  <InstagramIcon className="size-5" />
-                  {site.social.instagramHandle}
-                </a>
-              </div>
-            </div>
           </details>
         </div>
       </div>
+      {mobileMenuOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            id="mobile-menu"
+            className="fixed inset-x-0 top-[4.5rem] z-50 h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain bg-background px-6 pb-10 pt-4 md:top-20 md:h-[calc(100dvh-5rem)] lg:hidden"
+          >
+            <nav aria-label="Mobile">
+              <ul className="flex flex-col">
+                {navLinks.map((link) => (
+                  <li key={link.href} className="border-b border-border">
+                    <Link
+                      href={link.href}
+                      aria-current={isActive(link.href) ? 'page' : undefined}
+                      className={cn(
+                        'flex items-center justify-between py-4 font-heading text-2xl font-semibold',
+                        isActive(link.href) ? 'text-primary' : 'text-foreground',
+                      )}
+                    >
+                      {link.label}
+                      {isActive(link.href) && <span className="gold-rule" aria-hidden />}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <div className="mt-8 flex flex-col gap-3">
+              <WhatsAppLink
+                message={whatsappMessages.general}
+                placement="mobile-menu"
+                className={buttonStyles('primary', 'lg', 'w-full')}
+              >
+                <WhatsAppIcon className="size-5" />
+                Chat on WhatsApp
+              </WhatsAppLink>
+              <a
+                href={site.social.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonStyles('outline', 'lg', 'w-full')}
+              >
+                <InstagramIcon className="size-5" />
+                {site.social.instagramHandle}
+              </a>
+            </div>
+          </div>,
+          document.body,
+        )}
     </header>
   )
 }
